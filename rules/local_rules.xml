@@ -1,0 +1,45 @@
+<!--
+  My three custom Wazuh rules, tested on Wazuh 4.14.11.
+  These are the blocks I added to /var/ossec/etc/rules/local_rules.xml on the
+  Wazuh server. The example rule that ships in that file (100001) isn't included.
+  To use them, append them to your own local_rules.xml and restart wazuh-manager.
+-->
+
+<!-- Detection 1: SSH brute force -->
+<group name="local,syslog,sshd,">
+  <rule id="100100" level="12" frequency="5" timeframe="120">
+    <if_matched_sid>5760</if_matched_sid>
+    <same_source_ip />
+    <description>CUSTOM: SSH brute force - 5 or more failed logins from same source IP</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+</group>
+
+<!-- Detection 3: LSASS dump -->
+<group name="windows,sysmon,">
+  <rule id="100200" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)comsvcs\.dll.{0,15}MiniDump</field>
+    <description>CUSTOM: Possible LSASS credential dump via comsvcs MiniDump</description>
+    <mitre>
+      <id>T1003.001</id>
+    </mitre>
+    <group>credential_access,</group>
+  </rule>
+</group>
+
+<!-- Detection 5: scheduled task persistence -->
+<group name="windows,sysmon,">
+  <rule id="100300" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)schtasks.{0,60}/create</field>
+    <description>CUSTOM: Scheduled task created via schtasks (possible persistence)</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <group>persistence,</group>
+  </rule>
+</group>
